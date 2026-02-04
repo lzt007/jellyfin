@@ -1,0 +1,46 @@
+name: Build Windows Installer
+
+on:
+  push:
+    branches: [ group-10.10.7 ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        repository: skysbird/jellyfin
+        ref: group-10.10.7
+    
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v3
+      with:
+        dotnet-version: '8.0.x'
+    
+    - name: Restore dependencies
+      run: dotnet restore
+    
+    - name: Publish
+      run: |
+        dotnet publish Jellyfin.Server/Jellyfin.Server.csproj `
+          -c Release `
+          -o ./artifacts `
+          -p:GenerateDocumentationFile=false `
+          -p:DebugType=None `
+          -p:DebugSymbols=false `
+          --self-contained `
+          --runtime win-x64
+    
+    - name: Create ZIP package
+      run: |
+        Compress-Archive -Path ./artifacts/* -DestinationPath ./jellyfin-custom-win-x64.zip
+    
+    - name: Upload artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: jellyfin-windows
+        path: |
+          ./jellyfin-custom-win-x64.zip
